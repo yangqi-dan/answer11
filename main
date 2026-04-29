@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库问答助手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0c0e;
+  --surface: #16161a;
+  --surface-2: #1e1e24;
+  --border: #2a2a32;
+  --accent: #d4a843;
+  --accent-dim: #a88530;
+  --accent-glow: rgba(212, 168, 67, 0.15);
+  --text: #e8e4dc;
+  --text-muted: #7a7672;
+  --text-dim: #4a4844;
+  --success: #5cb87a;
+  --danger: #d45454;
+  --radius: 8px;
+  --font-serif: 'Noto Serif SC', serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+/* ─── Layout ─── */
+.app {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100vh;
+}
+
+/* ─── Sidebar ─── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-family: var(--font-mono);
+}
+
+/* Settings Toggle */
+.settings-toggle {
+  margin: 12px 20px;
+  padding: 8px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.settings-toggle:hover {
+  border-color: var(--accent-dim);
+  color: var(--text);
+}
+
+.settings-toggle svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+}
+
+/* Settings Panel */
+.settings-panel {
+  margin: 0 20px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, margin 0.35s ease;
+}
+
+.settings-panel.open {
+  max-height: 400px;
+  margin-bottom: 12px;
+}
+
+.settings-panel .field {
+  margin-top: 10px;
+}
+
+.settings-panel label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.settings-panel input, .settings-panel select {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.settings-panel input:focus, .settings-panel select:focus {
+  border-color: var(--accent-dim);
+}
+
+.settings-panel select option {
+  background: var(--surface);
+}
+
+/* Upload Area */
+.upload-section {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.upload-zone {
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+}
+
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--accent-dim);
+  background: var(--accent-glow);
+}
+
+.upload-zone svg {
+  width: 28px;
+  height: 28px;
+  stroke: var(--text-muted);
+  fill: none;
+  margin-bottom: 8px;
+  transition: stroke 0.2s;
+}
+
+.upload-zone:hover svg { stroke: var(--accent); }
+
+.upload-zone p {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.upload-zone input { display: none; }
+
+/* Document List */
+.doc-list-header {
+  padding: 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.doc-count {
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.doc-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.doc-list::-webkit-scrollbar { width: 4px; }
+.doc-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-bottom: 2px;
+  transition: background 0.15s;
+  cursor: default;
+}
+
+.doc-item:hover { background: var(--surface-2); }
+
+.doc-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--accent-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.doc-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--accent);
+  fill: none;
+}
+
+.doc-info { flex: 1; min-width: 0; }
+
+.doc-name {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.doc-delete {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.15s;
+}
+
+.doc-item:hover .doc-delete { opacity: 1; }
+.doc-delete:hover { color: var(--danger); background: rgba(212,84,84,0.1); }
+
+.doc-delete svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+}
+
+/* ─── Main Area ─── */
+.main {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+
+.main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(212,168,67,0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(92,184,122,0.02) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Chat Messages */
+.chat-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.chat-container::-webkit-scrollbar { width: 6px; }
+.chat-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  opacity: 0;
+  animation: fadeUp 0.8s ease 0.2s forwards;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.welcome-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(212,168,67,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.welcome-icon svg {
+  width: 32px;
+  height: 32px;
+  stroke: var(--accent);
+  fill: none;
+}
+
+.welcome h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.welcome p {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 400px;
+}
+
+.welcome-hints {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hint-chip {
+  padding: 8px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-mono);
+}
+
+.hint-chip:hover {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+/* Messages */
+.message {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.4s ease forwards;
+}
+
+.message.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.message.assistant .msg-avatar {
+  background: var(--accent-glow);
+  border: 1px solid rgba(212,168,67,0.2);
+  color: var(--accent);
+}
+
+.message.user .msg-avatar {
+  background: rgba(92,184,122,0.12);
+  border: 1px solid rgba(92,184,122,0.2);
+  color: var(--success);
+}
+
+.msg-body {
+  max-width: 70%;
+  min-width: 60px;
+}
+
+.msg-content {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.message.assistant .msg-content {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+}
+
+.message.user .msg-content {
+  background: rgba(212,168,67,0.1);
+  border: 1px solid rgba(212,168,67,0.15);
+  border-top-right-radius: 4px;
+}
+
+.msg-content p { margin-bottom: 8px; }
+.msg-content p:last-child { margin-bottom: 0; }
+.msg-content code {
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.msg-content pre {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.msg-content pre code {
+  background: none;
+  padding: 0;
+}
+
+.msg-sources {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.msg-sources-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.msg-source-item {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  padding: 2px 0;
+}
+
+.msg-source-item::before {
+  content: '›';
+  color: var(--accent-dim);
+  margin-right: 6px;
+}
+
+.msg-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  padding: 0 4px;
+}
+
+.message.user .msg-time { text-align: right; }
+
+/* Typing indicator */
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.typing-indicator span {
+  width: 6px;
+  height: 6px;
+  background: var(--accent-dim);
+  border-radius: 50%;
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+.typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* ─── Input Area ─── */
+.input-area {
+  padding: 16px 40px 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.input-wrapper {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  transition: border-color 0.2s;
+}
+
+.input-wrapper:focus-within {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.input-wrapper textarea {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+  min-height: 22px;
+  max-height: 120px;
+}
+
+.input-wrapper textarea::placeholder {
+  color: var(--text-dim);
+}
+
+.send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.send-btn:hover { background: var(--accent-dim); transform: scale(1.05); }
+.send-btn:active { transform: scale(0.95); }
+.send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+.send-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+}
+
+.input-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* ─── Status Bar ─── */
+.status-bar {
+  padding: 0 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.status-dot.connected { background: var(--success); }
+.status-dot.error { background: var(--danger); }
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .chat-container { padding: 20px; }
+  .input-area { padding: 12px 20px 16px; }
+  .msg-body { max-width: 85%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>知识库助手</h1>
+      <p>RAG · 本地向量检索</p>
+    </div>
+
+    <button class="settings-toggle" onclick="toggleSettings()">
+      <svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      API 设置
+    </button>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="field">
+        <label>API Base URL</label>
+        <input type="text" id="apiBase" placeholder="https://api.openai.com/v1" value="https://api.openai.com/v1">
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-...">
+      </div>
+      <div class="field">
+        <label>模型</label>
+        <select id="modelName">
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+          <option value="gpt-4o">gpt-4o</option>
+          <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+          <option value="deepseek-chat">deepseek-chat</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Embedding 模型</label>
+        <select id="embedModel">
+          <option value="text-embedding-3-small">text-embedding-3-small</option>
+          <option value="text-embedding-ada-002">text-embedding-ada-002</option>
+          <option value="text-embedding-3-large">text-embedding-3-large</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="upload-section">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>拖拽或点击上传文档</p>
+        <p style="font-size:10px;margin-top:4px;color:var(--text-dim)">支持 .txt .md .json</p>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".txt,.md,.json,.csv" onchange="handleFiles(this.files)">
+    </div>
+
+    <div class="doc-list-header">
+      <span>已索引文档</span>
+      <span class="doc-count" id="docCount">0</span>
+    </div>
+
+    <div class="doc-list" id="docList"></div>
+
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">未连接 API</span>
+    </div>
+  </aside>
+
+  <!-- Main Chat -->
+  <main class="main">
+    <div class="chat-container" id="chatContainer">
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <h2>开始对话</h2>
+        <p>上传文档建立知识库，然后向我提问。我会从你的文档中检索相关内容并生成回答。</p>
+        <div class="welcome-hints">
+          <span class="hint-chip" onclick="useHint('总结一下文档的核心内容')">总结文档核心</span>
+          <span class="hint-chip" onclick="useHint('文档中提到了哪些关键概念？')">提取关键概念</span>
+          <span class="hint-chip" onclick="useHint('帮我对比文档中的不同方案')">对比分析方案</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="userInput" placeholder="基于知识库提问..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+          <svg viewBox="0 0 24 24" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter 发送 · Shift+Enter 换行 · 需先配置 API 并上传文档</div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ─── State ───
+const state = {
+  documents: [],    // { id, name, text, chunks: [{text, embedding}] }
+  chatHistory: [],   // { role, content, sources? }
+  isProcessing: false,
+  apiConnected: false
+};
+
+// ─── Settings ───
+function toggleSettings() {
+  document.getElementById('settingsPanel').classList.toggle('open');
+}
+
+function getApiConfig() {
+  return {
+    base: document.getElementById('apiBase').value.replace(/\/+$/, ''),
+    key: document.getElementById('apiKey').value,
+    model: document.getElementById('modelName').value,
+    embedModel: document.getElementById('embedModel').value
+  };
+}
+
+// ─── File Upload ───
+const uploadZone = document.getElementById('uploadZone');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+
+async function handleFiles(files) {
+  for (const file of files) {
+    const text = await file.text();
+    const doc = {
+      id: Date.now() + Math.random(),
+      name: file.name,
+      text: text,
+      chunks: [],
+      chunkCount: 0,
+      size: (file.size / 1024).toFixed(1) + ' KB'
+    };
+    state.documents.push(doc);
+    await indexDocument(doc);
+  }
+  renderDocList();
+  updateSendButton();
+}
+
+// ─── Text Chunking ───
+function chunkText(text, chunkSize = 500, overlap = 100) {
+  const chunks = [];
+  const sentences = text.replace(/\n{2,}/g, '\n\n').split(/\n\n+/);
+  let current = '';
+
+  for (const para of sentences) {
+    if ((current + '\n\n' + para).length > chunkSize && current.length > 0) {
+      chunks.push(current.trim());
+      // Keep overlap
+      const words = current.split(/\s+/);
+      current = words.slice(-Math.floor(overlap / 5)).join(' ') + '\n\n' + para;
+    } else {
+      current = current ? current + '\n\n' + para : para;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+  return chunks;
+}
+
+// ─── Embedding ───
+async function getEmbedding(text) {
+  const cfg = getApiConfig();
+  const resp = await fetch(`${cfg.base}/embeddings`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${cfg.key}`
+    },
+    body: JSON.stringify({
+      model: cfg.embedModel,
+      input: text
+    })
+  });
+  if (!resp.ok) throw new Error(`Embedding API error: ${resp.status}`);
+  const data = await resp.json();
+  return data.data[0].embedding;
+}
+
+// ─── Index Document ───
+async function indexDocument(doc) {
+  updateStatus('processing', '正在索引 ' + doc.name + '...');
+  try {
+    const chunks = chunkText(doc.text);
+    doc.chunks = [];
+
+    for (let i = 0; i < chunks.length; i++) {
+      updateStatus('processing', `索引中 ${i + 1}/${chunks.length}...`);
+      const embedding = await getEmbedding(chunks[i]);
+      doc.chunks.push({ text: chunks[i], embedding });
+    }
+
+    doc.chunkCount = doc.chunks.length;
+    updateStatus('connected', `已索引 ${state.documents.length} 个文档`);
+    state.apiConnected = true;
+  } catch (err) {
+    console.error('Indexing error:', err);
+    // Fallback: store chunks without embeddings (keyword search)
+    const chunks = chunkText(doc.text);
+    doc.chunks = chunks.map(c => ({ text: c, embedding: null }));
+    doc.chunkCount = chunks.length;
+    updateStatus('connected', '已索引 (本地模式)');
+  }
+}
+
+// ─── Cosine Similarity ───
+function cosineSim(a, b) {
+  if (!a || !b || a.length !== b.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+// ─── Keyword Fallback Search ───
+function keywordSearch(query, chunks, topK = 3) {
+  const queryWords = query.toLowerCase().split(/\s+/);
+  const scored = chunks.map(chunk => {
+    const lower = chunk.text.toLowerCase();
+    let score = 0;
+    for (const w of queryWords) {
+      const matches = (lower.match(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
+      score += matches;
+    }
+    return { ...chunk, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, topK);
+}
+
+// ─── Retrieve Relevant Chunks ───
+async function retrieveChunks(query, topK = 3) {
+  const allChunks = [];
+  for (const doc of state.documents) {
+    for (const chunk of doc.chunks) {
+      allChunks.push({ ...chunk, docName: doc.name });
+    }
+  }
+
+  if (allChunks.length === 0) return [];
+
+  // Try embedding search first
+  const hasEmbeddings = allChunks.some(c => c.embedding);
+  if (hasEmbeddings) {
+    try {
+      const queryEmb = await getEmbedding(query);
+      const scored = allChunks.map(chunk => ({
+        ...chunk,
+        similarity: chunk.embedding ? cosineSim(queryEmb, chunk.embedding) : 0
+      }));
+      scored.sort((a, b) => b.similarity - a.similarity);
+      return scored.slice(0, topK);
+    } catch (e) {
+      console.warn('Embedding search failed, falling back to keyword search');
+    }
+  }
+
+  // Fallback: keyword search
+  return keywordSearch(query, allChunks, topK);
+}
+
+// ─── Generate Answer ───
+async function generateAnswer(query, contextChunks) {
+  const cfg = getApiConfig();
+  const context = contextChunks.map((c, i) => `[${i + 1}] ${c.text}`).join('\n\n');
+
+  const systemPrompt = `你是一个知识库问答助手。根据用户提供的文档内容回答问题。
+
+规则：
+1. 仅基于提供的文档内容回答，不要编造信息。
+2. 如果文档中没有相关信息，明确告知用户。
+3. 回答要准确、简洁、有条理。
+4. 适当引用文档中的关键内容。
+
+---文档内容---
+${context}
+---文档内容结束---`;
+
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...state.chatHistory.slice(-6).map(m => ({ role: m.role, content: m.content })),
+    { role: 'user', content: query }
+  ];
+
+  const resp = await fetch(`${cfg.base}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${cfg.key}`
+    },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: messages,
+      temperature: 0.3,
+      max_tokens: 2000
+    })
+  });
+
+  if (!resp.ok) throw new Error(`Chat API error: ${resp.status}`);
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+
+// ─── Send Message ───
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const query = input.value.trim();
+  if (!query || state.isProcessing) return;
+
+  // Check config
+  const cfg = getApiConfig();
+  if (!cfg.key) {
+    alert('请先在设置中填写 API Key');
+    toggleSettings();
+    return;
+  }
+
+  state.isProcessing = true;
+  input.value = '';
+  autoResize(input);
+  updateSendButton();
+
+  // Hide welcome
+  const welcome = document.getElementById('welcomeScreen');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add user message
+  addMessage('user', query);
+
+  // Show typing
+  const typingId = addTypingIndicator();
+
+  try {
+    // Retrieve relevant chunks
+    const chunks = await retrieveChunks(query);
+
+    // Generate answer
+    const answer = await generateAnswer(query, chunks);
+
+    // Remove typing, add answer
+    removeTypingIndicator(typingId);
+    const sources = chunks.map(c => c.docName ? `${c.docName} (相关度: ${(c.similarity * 100).toFixed(0)}%)` : c.docName).filter(Boolean);
+    addMessage('assistant', answer, sources);
+
+  } catch (err) {
+    removeTypingIndicator(typingId);
+    addMessage('assistant', `出错了：${err.message}\n\n请检查 API 设置是否正确。`);
+  }
+
+  state.isProcessing = false;
+  updateSendButton();
+}
+
+// ─── UI Helpers ───
+function addMessage(role, content, sources = null) {
+  const container = document.getElementById('chatContainer');
+  const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+  let sourcesHtml = '';
+  if (sources && sources.length > 0) {
+    sourcesHtml = `
+      <div class="msg-sources">
+        <div class="msg-sources-title">参考来源</div>
+        ${sources.map(s => `<div class="msg-source-item">${s}</div>`).join('')}
+      </div>`;
+  }
+
+  const html = `
+    <div class="message ${role}">
+      <div class="msg-avatar">${role === 'user' ? '你' : 'AI'}</div>
+      <div class="msg-body">
+        <div class="msg-content">${formatContent(content)}</div>
+        ${sourcesHtml}
+        <div class="msg-time">${time}</div>
+      </div>
+    </div>`;
+
+  container.insertAdjacentHTML('beforeend', html);
+  container.scrollTop = container.scrollHeight;
+
+  state.chatHistory.push({ role, content, sources });
+}
+
+function formatContent(text) {
+  // Basic markdown-like formatting
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function addTypingIndicator() {
+  const container = document.getElementById('chatContainer');
+  const id = 'typing-' + Date.now();
+  container.insertAdjacentHTML('beforeend', `
+    <div class="message assistant" id="${id}">
+      <div class="msg-avatar">AI</div>
+      <div class="msg-body">
+        <div class="msg-content">
+          <div class="typing-indicator"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </div>`);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function removeTypingIndicator(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function renderDocList() {
+  const list = document.getElementById('docList');
+  const count = document.getElementById('docCount');
+  count.textContent = state.documents.length;
+
+  list.innerHTML = state.documents.map(doc => `
+    <div class="doc-item">
+      <div class="doc-icon">
+        <svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <div class="doc-info">
+        <div class="doc-name">${doc.name}</div>
+        <div class="doc-meta">${doc.chunkCount} 块 · ${doc.size}</div>
+      </div>
+      <button class="doc-delete" onclick="deleteDoc(${doc.id})" title="删除">
+        <svg viewBox="0 0 24 24" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+      </button>
+    </div>
+  `).join('');
+}
+
+function deleteDoc(id) {
+  state.documents = state.documents.filter(d => d.id !== id);
+  renderDocList();
+  updateSendButton();
+}
+
+function updateSendButton() {
+  const btn = document.getElementById('sendBtn');
+  const cfg = getApiConfig();
+  btn.disabled = !cfg.key || state.isProcessing;
+}
+
+function updateStatus(type, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + type;
+  txt.textContent = text;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  updateSendButton();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function useHint(text) {
+  document.getElementById('userInput').value = text;
+  autoResize(document.getElementById('userInput'));
+  sendMessage();
+}
+
+// ─── Init ───
+document.getElementById('apiKey').addEventListener('input', () => {
+  const cfg = getApiConfig();
+  if (cfg.key) {
+    updateStatus('connected', 'API 已配置');
+  } else {
+    updateStatus('', '未连接 API');
+  }
+  updateSendButton();
+});
+
+// Load saved config
+try {
+  const saved = JSON.parse(localStorage.getItem('kb_config') || '{}');
+  if (saved.base) document.getElementById('apiBase').value = saved.base;
+  if (saved.model) document.getElementById('modelName').value = saved.model;
+  if (saved.embedModel) document.getElementById('embedModel').value = saved.embedModel;
+} catch (e) {}
+
+// Save config on change
+document.querySelectorAll('#settingsPanel input, #settingsPanel select').forEach(el => {
+  el.addEventListener('change', () => {
+    const cfg = getApiConfig();
+    localStorage.setItem('kb_config', JSON.stringify({ base: cfg.base, model: cfg.model, embedModel: cfg.embedModel }));
+  });
+});
+</script>
+</body>
+</html>
